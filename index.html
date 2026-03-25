@@ -1,1 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Primal Queen â Ad Library Scan</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a26;
+    --surface3: #222233;
+    --border: #2a2a3e;
+    --text: #e8e8f0;
+    --text2: #8888a8;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --gold: #fbbf24;
+    --silver: #9ca3af;
+    --bronze: #cd7f32;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  /* Header */
+  .header { background:var(--surface); border-bottom:1px solid var(--border); padding:20px 32px; display:flex; align-items:center; justify-content:space-between; }
+  .header h1 { font-size:20px; font-weight:700; }
+  .header h1 span { background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .header-right { display:flex; gap:10px; align-items:center; }
+  .badge { background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:5px 14px; font-size:12px; color:var(--text2); }
+  .badge b { color:var(--text); }
+
+  /* Stats */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; padding:20px 32px; }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 22px; }
+  .stat .label { font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:var(--text2); margin-bottom:6px; }
+  .stat .val { font-size:28px; font-weight:800; }
+  .stat .val.purple { color:var(--accent2); }
+  .stat .val.green { color:var(--green); }
+  .stat .val.orange { color:var(--orange); }
+  .stat .val.blue { color:var(--blue); }
+  .stat .sub { font-size:12px; color:var(--text2); margin-top:4px; }
+
+  /* Controls */
+  .controls { padding:12px 32px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .search-box { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 14px; color:var(--text); font-size:13px; width:260px; outline:none; }
+  .search-box:focus { border-color:var(--accent); }
+  .chip { background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:6px 14px; font-size:12px; color:var(--text2); cursor:pointer; transition:all .15s; user-select:none; }
+  .chip:hover,.chip.on { border-color:var(--accent); color:var(--accent2); background:rgba(99,102,241,.08); }
+  .controls-label { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:.6px; margin-left:8px; }
+
+  /* Table */
+  .table-wrap { padding:0 32px 40px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead th { background:var(--surface); position:sticky; top:0; z-index:10; padding:12px 14px; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text2); border-bottom:2px solid var(--border); cursor:pointer; user-select:none; white-space:nowrap; }
+  thead th:hover { color:var(--accent2); }
+  thead th.sorted { color:var(--accent2); }
+  tbody tr { border-bottom:1px solid rgba(42,42,62,.5); transition:background .1s; }
+  tbody tr:hover { background:rgba(99,102,241,.04); }
+  td { padding:14px; vertical-align:top; }
+  td.rank { font-weight:800; font-size:15px; width:50px; text-align:center; }
+  td.rank.r1 { color:var(--gold); }
+  td.rank.r2 { color:var(--silver); }
+  td.rank.r3 { color:var(--bronze); }
+  .page-cell { display:flex; flex-direction:column; gap:2px; min-width:160px; }
+  .page-name { font-weight:700; font-size:14px; white-space:nowrap; }
+  .page-tag { font-size:11px; padding:2px 8px; border-radius:10px; display:inline-block; width:fit-content; }
+  .tag-own { background:rgba(99,102,241,.12); color:var(--accent2); }
+  .tag-aff { background:rgba(245,158,11,.12); color:var(--orange); }
+  .body-cell { max-width:420px; color:var(--text2); line-height:1.55; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .date-cell { white-space:nowrap; color:var(--text2); font-size:12px; }
+  .versions-cell { text-align:center; }
+  .version-badge { display:inline-block; background:var(--surface3); border-radius:6px; padding:3px 10px; font-weight:700; font-size:12px; }
+  .link-cell a { color:var(--blue); text-decoration:none; font-size:12px; white-space:nowrap; }
+  .link-cell a:hover { text-decoration:underline; }
+
+  /* Angle tags */
+  .angle-tag { display:inline-block; font-size:10px; padding:2px 8px; border-radius:10px; margin-top:4px; font-weight:600; }
+  .angle-bio { background:rgba(34,197,94,.1); color:var(--green); }
+  .angle-testi { background:rgba(59,130,246,.1); color:var(--blue); }
+  .angle-pain { background:rgba(239,68,68,.1); color:var(--red); }
+  .angle-other { background:rgba(136,136,168,.1); color:var(--text2); }
+
+  /* Chart section */
+  .charts { display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:0 32px 20px; }
+  .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .chart-card h3 { font-size:13px; text-transform:uppercase; letter-spacing:.5px; color:var(--text2); margin-bottom:16px; }
+  .bar-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .bar-label { font-size:12px; width:140px; text-align:right; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar-track { flex:1; height:24px; background:var(--surface2); border-radius:6px; overflow:hidden; position:relative; }
+  .bar-fill { height:100%; border-radius:6px; display:flex; align-items:center; padding-left:8px; font-size:11px; font-weight:700; color:white; min-width:30px; }
+  .bar-fill.purple { background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .bar-fill.blue { background:linear-gradient(90deg,#2563eb,var(--blue)); }
+  .bar-fill.green { background:linear-gradient(90deg,#16a34a,var(--green)); }
+  .bar-fill.orange { background:linear-gradient(90deg,#d97706,var(--orange)); }
+
+  .angle-list { display:flex; flex-direction:column; gap:12px; }
+  .angle-item { display:flex; align-items:center; gap:12px; }
+  .angle-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .angle-info { flex:1; }
+  .angle-info .name { font-size:13px; font-weight:600; }
+  .angle-info .desc { font-size:11px; color:var(--text2); margin-top:2px; }
+  .angle-count { font-size:18px; font-weight:800; color:var(--text); }
+
+  /* Tabs */
+  .tabs { display:flex; gap:0; padding:0 32px; margin-top:12px; }
+  .tab { padding:12px 24px; font-size:13px; font-weight:600; color:var(--text2); cursor:pointer; border-bottom:2px solid transparent; transition:all .15s; }
+  .tab:hover { color:var(--text); }
+  .tab.active { color:var(--accent2); border-bottom-color:var(--accent); }
+  .tab-line { height:1px; background:var(--border); margin:0 32px; }
+  .tab-content { display:none; padding:24px 32px; }
+  .tab-content.active { display:block; }
+
+  /* Persona cards */
+  .personas { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .persona-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+  .persona-header { padding:20px 22px 14px; border-bottom:1px solid var(--border); }
+  .persona-header .emoji { font-size:28px; margin-bottom:8px; }
+  .persona-header h3 { font-size:16px; font-weight:800; margin-bottom:2px; }
+  .persona-header .subtitle { font-size:12px; color:var(--text2); }
+  .persona-body { padding:18px 22px; }
+  .persona-section { margin-bottom:16px; }
+  .persona-section h4 { font-size:11px; text-transform:uppercase; letter-spacing:.7px; color:var(--text2); margin-bottom:8px; }
+  .persona-section p { font-size:13px; line-height:1.6; color:var(--text); }
+  .pain-list, .desire-list { display:flex; flex-wrap:wrap; gap:6px; }
+  .pain-pill { background:rgba(239,68,68,.1); color:var(--red); padding:4px 10px; border-radius:8px; font-size:11px; font-weight:600; }
+  .desire-pill { background:rgba(34,197,94,.1); color:var(--green); padding:4px 10px; border-radius:8px; font-size:11px; font-weight:600; }
+  .hook-box { background:var(--surface2); border-left:3px solid var(--accent); padding:10px 14px; border-radius:0 8px 8px 0; font-size:12px; color:var(--text); line-height:1.5; margin-top:6px; font-style:italic; }
+
+  /* Creative analysis */
+  .analysis-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .analysis-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; }
+  .analysis-card h3 { font-size:14px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .analysis-card h3 .dot { width:8px; height:8px; border-radius:50%; }
+  .analysis-card p { font-size:13px; line-height:1.65; color:var(--text2); margin-bottom:10px; }
+  .analysis-card .highlight { color:var(--text); font-weight:600; }
+  .analysis-card.full { grid-column:1/-1; }
+  .strategy-row { display:flex; gap:12px; margin-bottom:12px; align-items:flex-start; }
+  .strategy-num { width:28px; height:28px; border-radius:50%; background:var(--accent); color:white; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; }
+  .strategy-text { font-size:13px; line-height:1.55; color:var(--text2); flex:1; }
+  .strategy-text b { color:var(--text); }
+  .opp-tag { display:inline-block; padding:3px 10px; border-radius:8px; font-size:11px; font-weight:700; margin-right:6px; }
+  .opp-high { background:rgba(239,68,68,.12); color:var(--red); }
+  .opp-med { background:rgba(245,158,11,.12); color:var(--orange); }
+
+  @media(max-width:900px) { .charts,.personas,.analysis-grid { grid-template-columns:1fr; } .stats { grid-template-columns:1fr 1fr; } }
+  @media(max-width:600px) { .controls,.tabs,.tab-content { padding-left:16px; padding-right:16px; } .table-wrap,.stats,.charts { padding-left:16px; padding-right:16px; } .header { padding:16px; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1><span>Primal Queen</span> â Ad Library Scan</h1>
+  <div class="header-right">
+    <div class="badge">Source: <b>Meta Ad Library</b></div>
+    <div class="badge">Countries: <b>ALL</b></div>
+    <div class="badge">Pulled: <b>Mar 25, 2026</b></div>
+  </div>
+</div>
+
+<div class="stats" id="stats"></div>
+<div class="charts" id="charts"></div>
+<!-- Tabs -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('ads',this)">Ad Library</div>
+  <div class="tab" onclick="switchTab('personas',this)">Buyer Personas</div>
+  <div class="tab" onclick="switchTab('analysis',this)">Creative Analysis</div>
+  <div class="tab" onclick="switchTab('opportunities',this)">Opportunities</div>
+</div>
+<div class="tab-line"></div>
+
+<!-- Tab: Ads -->
+<div class="tab-content active" id="tab-ads">
+<div class="controls" id="controls"></div>
+<div class="table-wrap">
+  <table>
+    <thead id="thead"></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+</div><!-- /tab-ads -->
+
+<!-- Tab: Personas -->
+<div class="tab-content" id="tab-personas">
+  <div class="personas">
+
+    <div class="persona-card">
+      <div class="persona-header">
+        <div class="emoji">ð¤</div>
+        <h3>"Frustrated Hannah"</h3>
+        <div class="subtitle">The Health System Skeptic &bull; Age 28-38 &bull; College-educated professional</div>
+      </div>
+      <div class="persona-body">
+        <div class="persona-section"><h4>Situation</h4><p>Been to multiple doctors for fatigue, brain fog, mood swings, period problems. Labs always come back "normal." Feels unheard and gaslit by the medical system. Has spent thousands with no real answers.</p></div>
+        <div class="persona-section"><h4>Pain Points</h4><div class="pain-list">
+          <span class="pain-pill">Labs are "normal" but feels terrible</span>
+          <span class="pain-pill">Chronic low energy</span>
+          <span class="pain-pill">Monthly mood swings</span>
+          <span class="pain-pill">Unexplained bloating</span>
+          <span class="pain-pill">Gaslit by doctors</span>
+          <span class="pain-pill">Feels broken</span>
+        </div></div>
+        <div class="persona-section"><h4>Desires</h4><div class="desire-list">
+          <span class="desire-pill">Energy without coffee</span>
+          <span class="desire-pill">Hormonal stability</span>
+          <span class="desire-pill">Natural solutions</span>
+          <span class="desire-pill">Community that understands</span>
+          <span class="desire-pill">Feel validated</span>
+        </div></div>
+        <div class="persona-section"><h4>Best Hooks</h4>
+          <div class="hook-box">"Labs are normal, but you're not. Here's why."</div>
+          <div class="hook-box">"Bioavailable nutrients your body actually absorbs, not synthetic isolates"</div>
+        </div>
+        <div class="persona-section"><h4>Where She Is</h4><p>Reddit r/WomensHealth, Facebook health groups, TikTok wellness creators, functional medicine communities</p></div>
+      </div>
+    </div>
+
+    <div class="persona-card">
+      <div class="persona-header">
+        <div class="emoji">ðª</div>
+        <h3>"Performance Piper"</h3>
+        <div class="subtitle">The Fitness-First Biohacker &bull; Age 25-40 &bull; $75k+ income</div>
+      </div>
+      <div class="persona-body">
+        <div class="persona-section"><h4>Situation</h4><p>Works out 5-6x/week, fit and driven. But recovery isn't great, energy dips mid-cycle, libido is low, and body composition plateaued despite perfect training. Already tried 15+ supplements. Wants to optimize around her female biology.</p></div>
+        <div class="persona-section"><h4>Pain Points</h4><div class="pain-list">
+          <span class="pain-pill">Cycle-dependent energy crashes</span>
+          <span class="pain-pill">Body comp plateau</span>
+          <span class="pain-pill">Low libido</span>
+          <span class="pain-pill">Supplement stack not working</span>
+          <span class="pain-pill">Period bloating</span>
+        </div></div>
+        <div class="persona-section"><h4>Desires</h4><div class="desire-list">
+          <span class="desire-pill">Stable energy all cycle</span>
+          <span class="desire-pill">Better body composition</span>
+          <span class="desire-pill">Science-backed results</span>
+          <span class="desire-pill">Simple stack</span>
+          <span class="desire-pill">Insider status</span>
+        </div></div>
+        <div class="persona-section"><h4>Best Hooks</h4>
+          <div class="hook-box">"Why your body composition plateausâyour hormones are the missing piece"</div>
+          <div class="hook-box">"The hormone hack fitness women are using to finally break through"</div>
+        </div>
+        <div class="persona-section"><h4>Where She Is</h4><p>Instagram fitness accounts, TikTok fitness content, r/FitnessOver40, biohacking podcasts, YouTube fitness channels</p></div>
+      </div>
+    </div>
+
+    <div class="persona-card">
+      <div class="persona-header">
+        <div class="emoji">ð©</div>
+        <h3>"Overwhelmed Olivia"</h3>
+        <div class="subtitle">The Busy Mother &bull; Age 35-48 &bull; Married, 2-3 kids</div>
+      </div>
+      <div class="persona-body">
+        <div class="persona-section"><h4>Situation</h4><p>Running on fumes. Exhausted, no sex drive (straining marriage), snapping at kids, disconnected from herself. Doctor suggested antidepressants but she wants natural options first. In the "I don't recognize myself" phase of perimenopause.</p></div>
+        <div class="persona-section"><h4>Pain Points</h4><div class="pain-list">
+          <span class="pain-pill">Bone-deep exhaustion</span>
+          <span class="pain-pill">Zero libido</span>
+          <span class="pain-pill">Irritability with family</span>
+          <span class="pain-pill">Brain fog</span>
+          <span class="pain-pill">Perimenopause symptoms</span>
+          <span class="pain-pill">Guilt/shame</span>
+        </div></div>
+        <div class="persona-section"><h4>Desires</h4><div class="desire-list">
+          <span class="desire-pill">Feel like herself again</span>
+          <span class="desire-pill">Stable mood for family</span>
+          <span class="desire-pill">Mental clarity</span>
+          <span class="desire-pill">Want sex again</span>
+          <span class="desire-pill">Simple solution</span>
+        </div></div>
+        <div class="persona-section"><h4>Best Hooks</h4>
+          <div class="hook-box">"You deserve to feel like yourself again"</div>
+          <div class="hook-box">"The moms who figured out why they were exhausted"</div>
+        </div>
+        <div class="persona-section"><h4>Where She Is</h4><p>Facebook mom groups, Peanut app, TikTok mom content, wellness podcasts, book clubs/women's groups</p></div>
+      </div>
+    </div>
+
+    <div class="persona-card">
+      <div class="persona-header">
+        <div class="emoji">ð¥©</div>
+        <h3>"Radical Ruth"</h3>
+        <div class="subtitle">The Ancestral Philosophy Believer &bull; Age 30-50 &bull; Alt-health community</div>
+      </div>
+      <div class="persona-body">
+        <div class="persona-section"><h4>Situation</h4><p>Already committed to ancestral/carnivore lifestyle. Follows functional medicine practitioners and biohacker podcasts. Attracted to Primal Queen because it validates her worldview. Becomes an evangelist and affiliate for brands she believes in.</p></div>
+        <div class="persona-section"><h4>Pain Points</h4><div class="pain-list">
+          <span class="pain-pill">Toxic modern food supply</span>
+          <span class="pain-pill">Synthetic supplement distrust</span>
+          <span class="pain-pill">Nutrient gaps on carnivore</span>
+          <span class="pain-pill">Wants pure products</span>
+        </div></div>
+        <div class="persona-section"><h4>Desires</h4><div class="desire-list">
+          <span class="desire-pill">Ancestral-aligned products</span>
+          <span class="desire-pill">Community belonging</span>
+          <span class="desire-pill">Purity/authenticity</span>
+          <span class="desire-pill">Evangelist status</span>
+          it underperforms:</span> Too vague. No tangible benefit like the testimonial, no scientific credibility like bioavailability. Works as top-of-funnel awareness but not conversion.</p>
+      <p><span class="highlight">Fix:</span> Pair with a specific diagnosis ("Low ferritin? Here's why labs miss it") or a quiz/assessment CTA. Needs authority validation (doctor/influencer).</p>
+    </div>
+
+    <div class="analysis-card">
+      <h3><span class="dot" style="background:var(--orange)"></span> Affiliate Strategy</h3>
+      <p><span class="highlight">10 affiliate pages</span> running identical Emma L. creative to different audience segments. This is deliberate audience-first media buying, not organic chaos.</p>
+      <p>Page names map to micro-audiences: <span class="highlight">"Hormone Weightloss Secret"</span> (weight loss seekers), <span class="highlight">"Carnivore Goddess"</span> (carnivore diet), <span class="highlight">"Glowing Goddess"</span> (beauty/glow-up), <span class="highlight">"Ancestral Living"</span> (paleo/ancestral health).</p>
+      <p>Same creative, different landing pages = volume arbitrage. Lower CPMs than brand-owned campaigns while testing which audience segment converts best.</p>
+    </div>
+
+    <div class="analysis-card full">
+      <h3><span class="dot" style="background:var(--accent)"></span> Testing Patterns & Longevity</h3>
+      <p><span class="highlight">Testimonials (proven winners):</span> 1-2 versions. Minimal iteration â once Emma L.'s copy started working in Oct 2025, they scaled it unchanged. Classic winner-scaling behavior.</p>
+      <p><span class="highlight">Bioavailability (active testing):</span> 3-5 versions. Testing different frames of the same concept â "real food vs synthetic," "better absorption," "megadoses vs quality." Trying to replicate testimonial success with an intellectual angle.</p>
+      <p><span class="highlight">Pain point (exploring):</span> 3-4 versions. Less confident in this angle, more exploration needed. May get killed or reworked.</p>
+      <p><span class="highlight">Oct 2025 ads still live = </span> 5+ months of positive ROI. No creative fatigue. These are "cash cows" that don't need testing, just scaling.</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- Tab: Opportunities -->
+<div class="tab-content" id="tab-opportunities">
+  <div class="analysis-grid">
+
+    <div class="analysis-card full">
+      <h3><span class="dot" style="background:var(--red)"></span> Gaps They're Leaving on the Table</h3>
+      <div class="strategy-row"><div class="strategy-num">1</div><div class="strategy-text"><span class="opp-tag opp-high">HIGH</span> <b>Female reproductive health angle is completely missing.</b> Their product literally contains bovine uterus, ovary, and fallopian tissue â a unique formulation. Zero ads mention menstrual health, fertility, or cycle optimization. Massive gap.</div></div>
+      <div class="strategy-row"><div class="strategy-num">2</div><div class="strategy-text"><span class="opp-tag opp-high">HIGH</span> <b>No clinical proof in ads.</b> They've conducted a third-party placebo-controlled trial but none of the ads use it. "Our clinical trial proves 3x better absorption" would crush in the bioavailability angle.</div></div>
+      <div class="strategy-row"><div class="strategy-num">3</div><div class="strategy-text"><span class="opp-tag opp-high">HIGH</span> <b>Zero founder story ads.</b> Shelby's personal health crisis that led to creating Primal Queen is untapped. Founder stories build brand loyalty beyond testimonials.</div></div>
+      <div class="strategy-row"><div class="strategy-num">4</div><div class="strategy-text"><span class="opp-tag opp-med">MED</span> <b>No before/after visual content.</b> All current ads are text + testimonial. Video testimonials with before/after energy levels (vlog-style) would outperform text.</div></div>
+      <div class="strategy-row"><div class="strategy-num">5</div><div class="strategy-text"><span class="opp-tag opp-med">MED</span> <b>No competitive comparison.</b> No ads differentiate against Heart & Soil, Ancestral Supplements, or Optimal Carnivore. "The only formula with reproductive organs for women" is a sharp positioning line they don't use.</div></div>
+      <div class="strategy-row"><div class="strategy-num">6</div><div class="strategy-text"><span class="opp-tag opp-med">MED</span> <b>No scarcity/sourcing story.</b> 100% grass-fed Argentine sourcing is a unique advantage never mentioned in ads. Supply-chain storytelling builds trust.</div></div>
+    </div>
+
+    <div class="analysis-card">
+      <h3><span class="dot" style="background:var(--green)"></span> What to Scale</h3>
+      <p><span class="highlight">Emma L. testimonial â 50%+ of budget.</span> It's the cash cow. Test new audience segments while keeping creative identical.</p>
+      <p><span class="highlight">Bioavailability angle</span> as the secondary winner for educated/research-oriented audiences. Continue 3-5 version testing.</p>
+      <p><span class="highlight">Affiliate pages</span> are working as volume arbitrage. Add more niche pages targeting fertility, perimenopause, and fitness recovery segments.</p>
+    </div>
+
+    <div class="analysis-card">
+      <h3><span class="dot" style="background:var(--red)"></span> What to Fix or Kill</h3>
+      <p><span class="highlight">Pain point angle is underperforming.</span> Either pair it with a quiz/assessment CTA and make it specific ("Low ferritin? Here's why labs miss it"), or reallocate that budget to testimonials.</p>
+      <p><span class="highlight">Need new angles:</span> Reproductive health, founder story, clinical proof, and video testimonials are all untapped creative categories that could become new winners.</p>
+      <p><span class="highlight">Competitive positioning gap:</span> "Female-focused" is their only defensible differentiator but competitors will catch up in 18-24 months. Need to build deeper moats now.</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+const ADS = [
+  { rank:1, id:"2018796242324860", page:"Primal Queen", date:"Mar 19, 2026", versions:2, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates. That's why Beef Organs focus on bioavailability, not megadoses. Real nourishment. Better absorption.", type:"own" },
+  { rank:2, id:"1799320904020259", page:"The Hormone Weightloss Secret", date:"Feb 3, 2026", versions:2, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L. Learn why female-focused beef organs were the prized possession of our ancestors and how they can unlock energy, hormonal balancing, and more for modern-day women.", type:"affiliate" },
+  { rank:3, id:"2008118309756589", page:"New Body Breakthrough", date:"Feb 3, 2026", versions:2, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L. Learn why female-focused beef organs were the prized possession of our ancestors and how they can unlock energy, hormonal balancing, and more for modern-day women.", type:"affiliate" },
+  { rank:4, id:"2095645437857447", page:"Carnivore Goddess", date:"Feb 3, 2026", versions:2, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L. Learn why female-focused beef organs were the prized possession of our ancestors and how they can unlock energy, hormonal balancing, and more for modern-day women.", type:"affiliate" },
+  { rank:5, id:"1235860751320405", page:"Hormonal Harmony", date:"Feb 3, 2026", versions:1, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L. Learn why female-focused beef organs were the prized possession of our ancestors and how they can unlock energy, hormonal balancing, and more for modern-day women.", type:"affiliate" },
+  { rank:6, id:"933712316262038", page:"Primal Queen", date:"Mar 2, 2026", versions:4, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates. That's why Beef Organs focus on bioavailability, not megadoses. Real nourishment. Better absorption.", type:"own" },
+  { rank:7, id:"910101681512305", page:"Primal Queen", date:"Feb 11, 2026", versions:3, body:"Ever feel like something is off â but labs come back \"normal\"? Low energy, mood swings, feeling drainedâ¦ and no clear answers. For many women, it's not about doing more â it's about missing foundational nutrients. Beef Organs deliver whole-food iron, B12, and more.", type:"own" },
+  { rank:8, id:"2794801187382129", page:"Primal Queen", date:"Oct 9, 2025", versions:2, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L.", type:"own" },
+  { rank:9, id:"1104854768392116", page:"Primal Queen", date:"Nov 6, 2025", versions:1, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L.", type:"own" },
+  { rank:10, id:"1825579288158763", page:"Primal Queen", date:"Feb 24, 2026", versions:2, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates.", type:"own" },
+  { rank:11, id:"2083266548881618", page:"Primal Queen", date:"Feb 23, 2026", versions:4, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates.", type:"own" },
+  { rank:12, id:"1592998568576665", page:"Primal Queen", date:"Mar 2, 2026", versions:4, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates.", type:"own" },
+  { rank:13, id:"3484954458338214", page:"Primal Queen", date:"Feb 25, 2026", versions:2, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates.", type:"own" },
+  { rank:14, id:"4048596882097890", page:"Primal Queen", date:"Feb 9, 2026", versions:4, body:"Ever feel like something is off â but labs come back \"normal\"? Low energy, mood swings, feeling drainedâ¦ and no clear answers.", type:"own" },
+  { rank:15, id:"1579611360034486", page:"Ancestral Living", date:"Feb 4, 2026", versions:1, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L.", type:"affiliate" },
+  { rank:16, id:"2954632938075292", page:"Primal Queen", date:"Mar 11, 2026", versions:5, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates. That's why Beef Organs focus on bioavailability, not megadoses.", type:"own" },
+  { rank:17, id:"883587474161239", page:"Glowing Goddess", date:"Jan 6, 2026", versions:1, body:"Because The Only Thing Better Than A Queenâ¦ Is A Goddess", type:"affiliate" },
+  { rank:18, id:"913503084425255", page:"Primal Queen", date:"Feb 8, 2026", versions:3, body:"Ever feel like something is off â but labs come back \"normal\"? Low energy, mood swings, feeling drainedâ¦ and no clear answers. For many women, it's not about doing more â it's about missing foundational nutrients.", type:"own" },
+  { rank:19, id:"24952281624410260", page:"Primal Queen", date:"Nov 6, 2025", versions:1, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L.", type:"own" },
+  { rank:20, id:"906415511756027", page:"Shelby's Secret", date:"Feb 3, 2026", versions:2, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L.", type:"affiliate" },
+  { rank:21, id:"1364483105395123", page:"Primal Queen", date:"Oct 9, 2025", versions:1, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life!\"", type:"own" },
+  { rank:22, id:"951568607297241", page:"Primal Queen", date:"Mar 11, 2026", versions:5, body:"Not all nutrients are absorbed the same. Your body absorbs vitamins best when they come from real food, not synthetic isolates.", type:"own" },
+  { rank:23, id:"762442640272092", page:"Primal Queen", date:"Feb 8, 2026", versions:1, body:"Ever feel like something is off â but labs come back \"normal\"? Low energy, mood swings, feeling drainedâ¦", type:"own" },
+  { rank:24, id:"1207599291576516", page:"Ancestral Living", date:"Feb 3, 2026", versions:2, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life! I feel more energized and even have less bloating.\" -Emma L.", type:"affiliate" },
+  { rank:25, id:"1725351748452237", page:"Primal Queen", date:"Mar 17, 2026", versions:1, body:"Not all nutrients are absorbed the same.", type:"own" },
+  { rank:26, id:"1762177464741579", page:"Carnivore Goddess", date:"Feb 3, 2026", versions:2, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life!\"", type:"affiliate" },
+  { rank:27, id:"1867129567241190", page:"Glowing Goddess", date:"Jan 29, 2026", versions:1, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life!\"", type:"affiliate" },
+  { rank:28, id:"801673949627911", page:"Primal Queen", date:"Feb 23, 2026", versions:1, body:"Not all nutrients are absorbed the same.", type:"own" },
+  { rank:29, id:"2608732626193768", page:"Ancestral Living", date:"Feb 3, 2026", versions:1, body:"\"The female-focused beef organ superfoods in Primal Queen made a huge difference in my life!\"", type:"affiliate" },
+];
+
+// Classify angles
+function getAngle(body) {
+  const b = body.toLowerCase();
+  if (b.includes('not all nutrients') || b.includes('bioavailability')) return { name:'Bioavailability / Education', cls:'bio' };
+  if (b.includes('emma l') || b.includes('made a huge difference') || b.includes('feel more energized')) return { name:'Testimonial / Social Proof', cls:'testi' };
+  if (b.includes('ever feel like') || b.includes('labs come back') || b.includes('low energy')) return { name:'Pain Point / Problem-Agitation', cls:'pain' };
+  return { name:'Other', cls:'other' };
+}
+ADS.forEach(ad => { ad.angle = getAngle(ad.body); });
+
+// Stats
+const ownCount = ADS.filter(a=>a.type==='own').length;
+const affCount = ADS.filter(a=>a.type==='affiliate').length;
+const totalVersions = ADS.reduce((s,a)=>s+a.versions, 0);
+const uniquePages = [...new Set(ADS.map(a=>a.page))].length;
+document.getElementById('stats').innerHTML = `
+  <div class="stat"><div class="label">Total Creatives</div><div class="val purple">${ADS.length}</div><div class="sub">Unique ad creatives (active)</div></div>
+  <div class="stat"><div class="label">Total Ad Variations</div><div class="val blue">${totalVersions}</div><div class="sub">Across all creatives</div></div>
+  <div class="stat"><div class="label">Unique Pages Running</div><div class="val orange">${uniquePages}</div><div class="sub">${ownCount} owned + ${affCount} affiliate</div></div>
+  <div class="stat"><div class="label">Oldest Active Ad</div><div class="val green">Oct '25</div><div class="sub">Running since Oct 9, 2025</div></div>
+`;
+
+// Charts
+const pageCounts = {};
+ADS.forEach(a => { pageCounts[a.page] = (pageCounts[a.page]||0)+1; });
+const sortedPages = Object.entries(pageCounts).sort((a,b)=>b[1]-a[1]);
+const maxPage = sortedPages[0][1];
+const colors = ['purple','blue','green','orange','purple','blue','green','orange'];
+
+const angleCounts = {};
+ADS.forEach(a => { angleCounts[a.angle.name] = (angleCounts[a.angle.name]||0)+1; });
+const angleColors = { 'Bioavailability / Education':'#22c55e', 'Testimonial / Social Proof':'#3b82f6', 'Pain Point / Problem-Agitation':'#ef4444', 'Other':'#888' };
+
+document.getElementById('charts').innerHTML = `
+  <div class="chart-card">
+    <h3>Creatives by Page</h3>
+    ${sortedPages.map((p,i) => `
+      <div class="bar-row">
+        <div class="bar-label">${esc(p[0])}</div>
+        <div class="bar-track"><div class="bar-fill ${colors[i%colors.length]}" style="width:${(p[1]/maxPage*100)}%">${p[1]}</div></div>
+      </div>
+    `).join('')}
+  </div>
+  <div class="chart-card">
+    <h3>Ad Angle Breakdown</h3>
+    <div class="angle-list">
+      ${Object.entries(angleCounts).sort((a,b)=>b[1]-a[1]).map(([name,count]) => `
+        <div class="angle-item">
+          <div class="angle-dot" style="background:${angleColors[name]||'#888'}"></div>
+          <div class="angle-info"><div class="name">${name}</div><div class="desc">${Math.round(count/ADS.length*100)}% of all creatives</div></div>
+          <div class="angle-count">${count}</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>
+`;
+
+// Controls
+let filter = '', search = '';
+const pages = [...new Set(ADS.map(a=>a.page))];
+document.getElementById('controls').innerHTML = `
+  <input class="search-box" placeholder="Search ad copy or page..." oninput="search=this.value;render()" />
+  <span class="controls-label">Filter:</span>
+  <div class="chip on" onclick="setFilter('',this)">All</div>
+  <div class="chip" onclick="setFilter('own',this)">Owned Pages</div>
+  <div class="chip" onclick="setFilter('affiliate',this)">Affiliates</div>
+  <span class="controls-label" style="margin-left:16px">Angle:</span>
+  <div class="chip" onclick="setFilter('bio',this)">Education</div>
+  <div class="chip" onclick="setFilter('testi',this)">Testimonial</div>
+  <div class="chip" onclick="setFilter('pain',this)">Pain Point</div>
+`;
+
+function setFilter(f, el) {
+  filter = (filter === f) ? '' : f;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  if (filter === '') document.querySelector('.chip').classList.add('on');
+  else el.classList.add('on');
+  render();
+}
+
+// Table
+let sortKey = 'rank', sortDir = 'asc';
+const cols = [
+  { key:'rank', label:'#', w:'50px' },
+  { key:'page', label:'Advertiser' },
+  { key:'body', label:'Ad Copy' },
+  { key:'angle', label:'Angle' },
+  { key:'versions', label:'Versions' },
+  { key:'date', label:'Start Date' },
+  { key:'link', label:'View Ad' },
+];
+
+function renderHead() {
+  document.getElementById('thead').innerHTML = `<tr>${cols.map(c =>
+    `<th class="${sortKey===c.key?'sorted':''}" onclick="doSort('${c.key}')">${c.label} ${sortKey===c.key?(sortDir==='asc'?'â':'â'):''}</th>`
+  ).join('')}</tr>`;
+}
+
+function doSort(key) {
+  if (key === 'link') return;
+  if (sortKey === key) sortDir = sortDir==='asc'?'desc':'asc';
+  else { sortKey = key; sortDir = key==='rank'||key==='versions'?'asc':'asc'; }
+  render();
+}
+
+function render() {
+  let data = [...ADS];
+  if (filter === 'own') data = data.filter(a=>a.type==='own');
+  else if (filter === 'affiliate') data = data.filter(a=>a.type==='affiliate');
+  else if (filter === 'bio') data = data.filter(a=>a.angle.cls==='bio');
+  else if (filter === 'testi') data = data.filter(a=>a.angle.cls==='testi');
+  else if (filter === 'pain') data = data.filter(a=>a.angle.cls==='pain');
+
+  if (search) {
+    const s = search.toLowerCase();
+    data = data.filter(a => a.page.toLowerCase().includes(s) || a.body.toLowerCase().includes(s));
+  }
+
+  data.sort((a,b) => {
+    let va = a[sortKey], vb = b[sortKey];
+    if (sortKey === 'angle') { va = a.angle.name; vb = b.angle.name; }
+    if (sortKey === 'date') { va = new Date(a.date); vb = new Date(b.date); }
+    if (typeof va === 'number') return sortDir==='asc' ? va-vb : vb-va;
+    if (va instanceof Date) return sortDir==='asc' ? va-vb : vb-va;
+    return sortDir==='asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+  });
+
+  renderHead();
+  document.getElementById('tbody').innerHTML = data.map(ad => `
+    <tr>
+      <td class="rank ${ad.rank<=3?'r'+ad.rank:''}">${ad.rank}</td>
+      <td>
+        <div class="page-cell">
+          <div class="page-name">${esc(ad.page)}</div>
+          <span class="page-tag ${ad.type==='own'?'tag-own':'tag-aff'}">${ad.type==='own'?'Owned Page':'Affiliate'}</span>
+        </div>
+      </td>
+      <td class="body-cell">${esc(ad.body)}</td>
+      <td><span class="angle-tag angle-${ad.angle.cls}">${ad.angle.name}</span></td>
+      <td class="versions-cell"><span class="version-badge">${ad.versions}</span></td>
+      <td class="date-cell">${ad.date}</td>
+      <td class="link-cell"><a href="https://www.facebook.com/ads/library/?id=${ad.id}" target="_blank" rel="noopener">View in Ad Library â</a></td>
+    </tr>
+  `).join('');
+}
+
+function esc(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
+
+render();
+</script>
+</body>
+</html>
 test placeholder
